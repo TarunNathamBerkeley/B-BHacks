@@ -1,0 +1,1552 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Apollo</title>
+    <style>
+      :root {
+        --bg: #f4f0ea;
+        --paper: #fbf8f4;
+        --ink: #0a0a0a;
+        --muted: #6f6b66;
+        --line: rgba(10, 10, 10, 0.12);
+        --blue: #2e6cff;
+        --blue-soft: #cfe0ff;
+        --red: #d9483b;
+        --up: #12824d;
+        --down: #c43e33;
+        --shadow: 0 24px 70px rgba(14, 20, 28, 0.08);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: Inter, "Helvetica Neue", Arial, sans-serif;
+      }
+
+      a {
+        color: inherit;
+      }
+
+      .page {
+        width: min(1680px, calc(100vw - 48px));
+        margin: 0 auto;
+        padding: 18px 0 44px;
+      }
+
+      .topbar {
+        position: relative;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        row-gap: 10px;
+        align-items: center;
+        gap: 16px;
+        font-size: 15px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+
+      .topbar-left,
+      .topbar-center,
+      .topbar-right {
+        display: flex;
+        align-items: center;
+        gap: 22px;
+      }
+
+      .topbar-center {
+        justify-content: center;
+        flex: 1;
+        flex-wrap: wrap;
+      }
+
+      .topbar-right {
+        justify-content: flex-end;
+      }
+
+      .topbar-button {
+        border: 0;
+        background: transparent;
+        padding: 0;
+        cursor: pointer;
+        color: inherit;
+        font: inherit;
+        letter-spacing: inherit;
+        text-transform: inherit;
+        text-decoration: none;
+      }
+
+      .topbar-button.active {
+        color: var(--blue);
+      }
+
+      .brand-lockup {
+        position: relative;
+        z-index: 1;
+        padding: 18px 0 8px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .brand-title {
+        pointer-events: none;
+        margin: 0;
+        font-size: clamp(84px, 15vw, 230px);
+        line-height: 0.88;
+        letter-spacing: -0.08em;
+        text-transform: uppercase;
+        font-weight: 800;
+      }
+
+      .hero-copy {
+        display: grid;
+        grid-template-columns: 1.2fr 1fr;
+        gap: 32px;
+        padding: 34px 0 30px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .hero-copy p {
+        margin: 0;
+        font-size: clamp(30px, 4vw, 62px);
+        line-height: 1.02;
+        font-weight: 700;
+        letter-spacing: -0.05em;
+      }
+
+      .hero-subline {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 0 28px;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        font-size: 13px;
+      }
+
+      .hero-subline::before {
+        content: "";
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--ink);
+      }
+
+      .feed-controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 0 0 24px;
+      }
+
+      .feed-controls-left,
+      .feed-controls-right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .control-input,
+      .control-select,
+      .control-button {
+        min-height: 44px;
+        border: 1px solid var(--line);
+        background: var(--paper);
+        color: var(--ink);
+        font: inherit;
+      }
+
+      .control-input,
+      .control-select {
+        padding: 0 14px;
+        border-radius: 999px;
+      }
+
+      .control-input {
+        min-width: 250px;
+      }
+
+      .control-select {
+        cursor: pointer;
+      }
+
+      .control-button {
+        padding: 0 16px;
+        border-radius: 999px;
+        cursor: pointer;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        font-size: 12px;
+      }
+
+      .content {
+        display: grid;
+        grid-template-columns: 1.15fr 1.15fr 0.8fr;
+        gap: 28px;
+        align-items: start;
+      }
+
+      .story-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 26px;
+        grid-column: 1 / span 2;
+      }
+
+      .story-tile {
+        border: 0;
+        background: transparent;
+        text-align: left;
+        padding: 0;
+        cursor: pointer;
+        color: inherit;
+      }
+
+      .story-tile[aria-pressed="true"] .story-visual,
+      .story-tile:hover .story-visual {
+        transform: translateY(-2px);
+        box-shadow: 0 20px 50px rgba(14, 20, 28, 0.14);
+      }
+
+      .story-visual {
+        position: relative;
+        min-height: 260px;
+        border-radius: 12px;
+        overflow: hidden;
+        transition: transform 160ms ease, box-shadow 160ms ease;
+        background: linear-gradient(140deg, #89b7df, #214d81 52%, #dfe9f5);
+      }
+
+      .story-visual.has-image {
+        background-size: cover;
+        background-position: center;
+      }
+
+      .story-visual.has-image::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: 0;
+        width: auto;
+        height: auto;
+        top: 0;
+        left: 0;
+        background:
+          linear-gradient(180deg, rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0.5)),
+          linear-gradient(135deg, rgba(7, 12, 22, 0.3), rgba(7, 12, 22, 0.05));
+        filter: none;
+      }
+
+      .story-visual.has-image::after {
+        display: none;
+      }
+
+      .story-tile:nth-child(2n) .story-visual {
+        background: linear-gradient(140deg, #4d0d09, #9b2618 46%, #2d0a08);
+      }
+
+      .story-tile:nth-child(3n) .story-visual {
+        background: linear-gradient(140deg, #163258, #2d88cc 50%, #d6efff);
+      }
+
+      .story-tile:nth-child(4n) .story-visual {
+        background: linear-gradient(140deg, #1f2027, #53545c 50%, #1d1e24);
+      }
+
+      .story-visual::before,
+      .story-visual::after {
+        content: "";
+        position: absolute;
+        inset: auto;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.14);
+        filter: blur(1px);
+      }
+
+      .story-visual::before {
+        width: 240px;
+        height: 240px;
+        top: -44px;
+        left: 50px;
+      }
+
+      .story-visual::after {
+        width: 180px;
+        height: 180px;
+        right: 48px;
+        bottom: -60px;
+      }
+
+      .story-overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 18px;
+        color: white;
+      }
+
+      .story-fallback-mark {
+        align-self: flex-start;
+        max-width: 78%;
+        margin-top: auto;
+        padding: 14px 16px;
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.12);
+        backdrop-filter: blur(10px);
+      }
+
+      .story-fallback-label {
+        display: block;
+        font-size: clamp(34px, 4.8vw, 58px);
+        line-height: 0.92;
+        letter-spacing: -0.08em;
+        font-weight: 800;
+        text-transform: uppercase;
+      }
+
+      .story-fallback-sublabel {
+        display: block;
+        margin-top: 8px;
+        font-size: 11px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        opacity: 0.88;
+      }
+
+      .story-overlay-top,
+      .story-overlay-bottom {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: center;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+      }
+
+      .overlay-badge {
+        padding: 7px 10px;
+        border-radius: 999px;
+        background: rgba(0, 0, 0, 0.24);
+        backdrop-filter: blur(8px);
+      }
+
+      .story-text {
+        padding: 12px 0 0;
+      }
+
+      .story-text h3 {
+        margin: 0 0 8px;
+        font-size: 22px;
+        line-height: 1.16;
+        letter-spacing: -0.04em;
+      }
+
+      .story-tags {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .story-tags span {
+        padding: 4px 6px;
+        font-size: 12px;
+        color: var(--muted);
+        background: rgba(0, 0, 0, 0.04);
+      }
+
+      .detail-column {
+        display: grid;
+        gap: 22px;
+      }
+
+      .site-footer {
+        margin: 34px 0 18px;
+        padding-top: 18px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 12px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+
+      .detail-panel,
+      .trade-panel,
+      .side-panel {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        box-shadow: var(--shadow);
+      }
+
+      .detail-header,
+      .panel-header {
+        padding: 22px 22px 0;
+      }
+
+      .eyebrow {
+        margin: 0 0 10px;
+        color: var(--muted);
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+      }
+
+      .detail-headline {
+        margin: 0;
+        font-size: clamp(36px, 4vw, 64px);
+        line-height: 0.98;
+        letter-spacing: -0.06em;
+      }
+
+      .detail-topic {
+        margin: 12px 0 0;
+        color: var(--muted);
+        line-height: 1.6;
+        font-size: 15px;
+      }
+
+      .tab-row {
+        display: inline-flex;
+        gap: 8px;
+        margin: 18px 22px 0;
+        padding: 8px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: rgba(0, 0, 0, 0.02);
+      }
+
+      .tab-button {
+        border: 0;
+        background: transparent;
+        border-radius: 999px;
+        padding: 10px 14px;
+        cursor: pointer;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        font-size: 12px;
+      }
+
+      .tab-button[aria-selected="true"] {
+        background: var(--ink);
+        color: white;
+      }
+
+      .detail-body {
+        padding: 22px;
+      }
+
+      .detail-tab {
+        display: none;
+      }
+
+      .detail-tab.active {
+        display: grid;
+        gap: 20px;
+      }
+
+      .lede {
+        margin: 0;
+        color: #2c2b29;
+        font-size: 18px;
+        line-height: 1.7;
+      }
+
+      .article-copy {
+        display: grid;
+        gap: 12px;
+      }
+
+      .article-copy p,
+      .article-copy ul,
+      .article-copy h1,
+      .article-copy h2,
+      .article-copy h3 {
+        margin: 0;
+      }
+
+      .article-copy p,
+      .article-copy ul {
+        color: #2c2b29;
+        font-size: 18px;
+        line-height: 1.8;
+      }
+
+      .article-copy h2,
+      .article-copy h3 {
+        letter-spacing: -0.03em;
+      }
+
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .stat-card {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 16px;
+        background: white;
+      }
+
+      .stat-card .label {
+        display: block;
+        margin-bottom: 8px;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        font-size: 11px;
+      }
+
+      .stat-card .value {
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: -0.04em;
+      }
+
+      .value.up {
+        color: var(--up);
+      }
+
+      .value.down {
+        color: var(--down);
+      }
+
+      .detail-question {
+        padding: 18px;
+        border-left: 3px solid var(--blue);
+        background: rgba(46, 108, 255, 0.08);
+      }
+
+      .detail-question p {
+        margin: 0;
+        font-size: 18px;
+        line-height: 1.65;
+      }
+
+      .external-link {
+        text-decoration: none;
+        font-weight: 600;
+        color: var(--blue);
+      }
+
+      .trade-panel .panel-header h4,
+      .side-panel .panel-header h4 {
+        margin: 0;
+        font-size: 20px;
+        letter-spacing: -0.03em;
+      }
+
+      .trade-body,
+      .side-body {
+        padding: 22px;
+      }
+
+      .trade-note {
+        margin: 0 0 16px;
+        color: var(--muted);
+        line-height: 1.6;
+      }
+
+      .context-box {
+        margin-bottom: 18px;
+        padding: 16px;
+        background: rgba(0, 0, 0, 0.03);
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        line-height: 1.6;
+      }
+
+      .trade-ticket {
+        display: grid;
+        gap: 12px;
+        margin-bottom: 18px;
+        padding: 16px;
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+      }
+
+      .trade-ticket-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .trade-ticket label {
+        display: grid;
+        gap: 6px;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+      }
+
+      .trade-ticket input,
+      .trade-ticket select {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 12px 14px;
+        background: var(--paper);
+        color: var(--ink);
+        font: 15px/1.4 Inter, "Helvetica Neue", Arial, sans-serif;
+      }
+
+      .trade-ticket-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+
+      .trade-ticket-secondary {
+        border: 1px solid var(--line);
+        background: transparent;
+        border-radius: 999px;
+        padding: 10px 14px;
+        cursor: pointer;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+
+      .trade-status {
+        color: var(--muted);
+        line-height: 1.6;
+        font-size: 14px;
+      }
+
+      .message-list {
+        display: grid;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+
+      .message {
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        padding: 16px;
+        line-height: 1.65;
+        background: white;
+      }
+
+      .message.user {
+        background: rgba(46, 108, 255, 0.08);
+      }
+
+      .message h1,
+      .message h2,
+      .message h3,
+      .message p,
+      .message ul {
+        margin: 0 0 12px;
+      }
+
+      .message h1:last-child,
+      .message h2:last-child,
+      .message h3:last-child,
+      .message p:last-child,
+      .message ul:last-child {
+        margin-bottom: 0;
+      }
+
+      .message h2 {
+        font-size: 20px;
+      }
+
+      .message ul {
+        padding-left: 18px;
+      }
+
+      .composer {
+        display: grid;
+        gap: 12px;
+      }
+
+      .composer textarea {
+        width: 100%;
+        min-height: 132px;
+        resize: vertical;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 16px;
+        background: white;
+        font: 15px/1.6 Inter, "Helvetica Neue", Arial, sans-serif;
+      }
+
+      .composer button {
+        border: 0;
+        border-radius: 999px;
+        padding: 12px 18px;
+        justify-self: start;
+        background: var(--ink);
+        color: white;
+        cursor: pointer;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        font-size: 12px;
+      }
+
+      .snapshot-grid {
+        display: grid;
+        gap: 12px;
+      }
+
+      .snapshot-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .snapshot-row:last-child {
+        padding-bottom: 0;
+        border-bottom: 0;
+      }
+
+      .snapshot-row span {
+        color: var(--muted);
+      }
+
+      .snapshot-row strong {
+        text-align: right;
+      }
+
+      .empty {
+        padding: 26px 0;
+        color: var(--muted);
+      }
+
+      @media (max-width: 1320px) {
+        .content {
+          grid-template-columns: 1fr;
+        }
+
+        .story-grid {
+          grid-column: auto;
+        }
+      }
+
+      @media (max-width: 860px) {
+        .page {
+          width: min(100vw - 24px, 1680px);
+        }
+
+        .topbar {
+          justify-content: flex-start;
+        }
+
+        .feed-controls {
+          flex-direction: column;
+          align-items: stretch;
+        }
+
+        .feed-controls-left,
+        .feed-controls-right {
+          width: 100%;
+        }
+
+        .hero-copy,
+        .story-grid,
+        .stats {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header class="topbar">
+        <div class="topbar-left">
+          <a class="topbar-button active" href="#all" data-category="All">All</a>
+        </div>
+        <div class="topbar-center">
+          <a class="topbar-button" href="#politics" data-category="Politics">Politics</a>
+          <a class="topbar-button" href="#world" data-category="World">World</a>
+          <a class="topbar-button" href="#sports" data-category="Sports">Sports</a>
+          <a class="topbar-button" href="#crypto" data-category="Crypto">Crypto</a>
+          <a class="topbar-button" href="#economics" data-category="Economics">Economics</a>
+          <a class="topbar-button" href="#tech" data-category="Tech">Tech</a>
+          <a class="topbar-button" href="#culture" data-category="Culture">Culture</a>
+        </div>
+        <div class="topbar-right"></div>
+      </header>
+
+      <section class="brand-lockup">
+        <h1 class="brand-title">Apollo</h1>
+      </section>
+
+      <section class="hero-copy">
+        <p>Predict. Analyze. Execute.</p>
+        <p>Read market-moving articles, then review the specific market before placing a trade.</p>
+      </section>
+
+      <div class="hero-subline">Live Updates / 2026</div>
+
+      <section class="feed-controls" aria-label="Feed controls">
+        <div class="feed-controls-left">
+          <input id="search-input" class="control-input" type="search" placeholder="Search articles" />
+          <button id="search-button" class="control-button" type="button">Search</button>
+        </div>
+        <div class="feed-controls-right">
+          <select id="sort-select" class="control-select" aria-label="Sort stories">
+            <option value="new_to_old">New To Old</option>
+            <option value="old_to_new">Old To New</option>
+          </select>
+        </div>
+      </section>
+
+      <main class="content">
+        <section class="story-grid" id="feed-list">
+          <div class="empty">Loading stories...</div>
+        </section>
+
+        <section class="detail-column">
+          <article class="detail-panel">
+            <div class="detail-header">
+              <p class="eyebrow">Selected Story</p>
+              <h2 id="detail-headline" class="detail-headline">No story selected</h2>
+              <p id="detail-topic" class="detail-topic">Choose a tile from the feed to inspect the article and market move.</p>
+            </div>
+
+            <div class="tab-row" role="tablist" aria-label="Workspace tabs">
+              <button id="news-tab" class="tab-button" type="button" role="tab" aria-selected="true">Article</button>
+              <button id="agent-tab" class="tab-button" type="button" role="tab" aria-selected="false">Trading</button>
+            </div>
+
+            <div class="detail-body">
+              <div id="story-body" class="detail-tab active">
+                <p class="lede">The selected story will appear here when the feed loads.</p>
+              </div>
+
+              <div id="agent-body" class="detail-tab">
+                <p class="trade-note">Review the market you selected, then set price and size to place the trade.</p>
+                <div id="agent-context-text" class="context-box">Pick a story from the feed, then switch to this tab to review the market and trade on it.</div>
+                <div class="trade-ticket">
+                  <div id="trade-status" class="trade-status">Checking Polymarket wallet status...</div>
+                  <div class="trade-ticket-grid">
+                    <label>
+                      Side
+                      <select id="trade-side">
+                        <option value="BUY">Buy</option>
+                        <option value="SELL">Sell</option>
+                      </select>
+                    </label>
+                    <label>
+                      Price
+                      <input id="trade-price" type="number" min="0.001" max="0.999" step="0.001" placeholder="0.52" />
+                    </label>
+                    <label>
+                      Size
+                      <input id="trade-size" type="number" min="1" step="1" placeholder="10" />
+                    </label>
+                    <label>
+                      Token ID
+                      <input id="trade-token-id" type="text" readonly />
+                    </label>
+                  </div>
+                  <div class="trade-ticket-actions">
+                    <button id="trade-submit" type="button">Place Trade</button>
+                    <button id="trade-refresh-status" class="trade-ticket-secondary" type="button">Refresh Wallet</button>
+                  </div>
+                </div>
+                <div id="agent-messages-list" class="message-list">
+                  <div class="message">Ask Apollo about the selected market, trade setup, or risks.</div>
+                </div>
+                <div class="composer">
+                  <textarea id="agent-input" placeholder="Example: What is the strongest case for this trade, and what would invalidate it?"></textarea>
+                  <button id="agent-send" type="button">Ask Apollo</button>
+                </div>
+              </div>
+            </div>
+          </article>
+        </section>
+
+      </main>
+      <footer class="site-footer">APOLLO 2026</footer>
+    </div>
+
+    <script>
+      const feedList = document.getElementById("feed-list");
+      const detailHeadline = document.getElementById("detail-headline");
+      const detailTopic = document.getElementById("detail-topic");
+      const storyBody = document.getElementById("story-body");
+      const agentBody = document.getElementById("agent-body");
+      const newsTab = document.getElementById("news-tab");
+      const agentTab = document.getElementById("agent-tab");
+      const agentContextText = document.getElementById("agent-context-text");
+      const agentMessagesList = document.getElementById("agent-messages-list");
+      const agentInput = document.getElementById("agent-input");
+      const agentSend = document.getElementById("agent-send");
+      const tradeStatus = document.getElementById("trade-status");
+      const tradeSide = document.getElementById("trade-side");
+      const tradePrice = document.getElementById("trade-price");
+      const tradeSize = document.getElementById("trade-size");
+      const tradeTokenId = document.getElementById("trade-token-id");
+      const tradeSubmit = document.getElementById("trade-submit");
+      const tradeRefreshStatus = document.getElementById("trade-refresh-status");
+      const topbarButtons = Array.from(document.querySelectorAll(".topbar-button"));
+      const searchInput = document.getElementById("search-input");
+      const searchButton = document.getElementById("search-button");
+      const sortSelect = document.getElementById("sort-select");
+
+      let selectedStory = null;
+      let allStories = [];
+      let activeCategory = "All";
+      let searchQuery = "";
+
+      function formatPercent(value) {
+        if (value === null || value === undefined) {
+          return "N/A";
+        }
+        return `${Number(value).toFixed(0)}%`;
+      }
+
+      function formatChange(story) {
+        const value = Number(story.change_points || 0);
+        const prefix = value >= 0 ? "+" : "";
+        return `${prefix}${value.toFixed(0)} pts`;
+      }
+
+      function formatVolume(value) {
+        if (value === null || value === undefined || value === "") {
+          return "N/A";
+        }
+        const numericValue = Number(value);
+        if (Number.isNaN(numericValue)) {
+          return "N/A";
+        }
+        return `$${numericValue.toLocaleString("en-US", {
+          minimumFractionDigits: 0,
+          maximumFractionDigits: 3,
+        })}`;
+      }
+
+      function storyUrl(story) {
+        if (!story.eventSlug) {
+          return null;
+        }
+        return `https://polymarket.com/event/${story.eventSlug}`;
+      }
+
+      function textForStory(story) {
+        return `${story.question || ""} ${story.event || ""} ${story.topic || ""}`.toLowerCase();
+      }
+
+      function hashString(value) {
+        let hash = 0;
+        const text = String(value || "");
+        for (let index = 0; index < text.length; index += 1) {
+          hash = ((hash << 5) - hash) + text.charCodeAt(index);
+          hash |= 0;
+        }
+        return Math.abs(hash);
+      }
+
+      function extractVisualSubject(story) {
+        const source = String(story.event || story.question || "Market Story")
+          .replace(/\?.*$/, "")
+          .replace(/\b(will|the|a|an|be|by|in|of|to|for|on|before|after|over|under|vs|win|released|score)\b/gi, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+        if (!source) {
+          return "Live Market";
+        }
+        return source.split(" ").slice(0, 4).join(" ");
+      }
+
+      function buildGeneratedArtwork(story, visual) {
+        const colors = visual.colors || ["#89b7df", "#214d81", "#dfe9f5"];
+        const seed = hashString(`${story.question || ""}|${story.event || ""}|${story.topic || ""}`);
+        const rotation = seed % 35;
+        const accentX = 18 + (seed % 44);
+        const accentY = 24 + (seed % 28);
+        const ringX = 58 + (seed % 18);
+        const ringY = 42 + (seed % 24);
+        const circleOpacity = 0.16 + ((seed % 6) * 0.02);
+        const ringOpacity = 0.18 + ((seed % 5) * 0.02);
+        const barOpacity = 0.14 + ((seed % 4) * 0.03);
+        const topic = String(story.topic || "other").toLowerCase();
+        const subject = escapeHtml(extractVisualSubject(story).toUpperCase());
+        const category = escapeHtml(displayCategory(story).toUpperCase());
+        const motifMap = {
+          politics: "◎ ◎ ◎",
+          world: "◉  ↗  ◉",
+          sports: "◌ ● ◌",
+          crypto: "◇ ◇ ◇",
+          finance: "$  /  %",
+          tech: "</>",
+          culture: "✦ ✦ ✦",
+          other: "APOLLO",
+        };
+        const motif = escapeHtml(motifMap[topic] || motifMap.other);
+        const svg = `
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760">
+            <defs>
+              <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="${colors[0]}"/>
+                <stop offset="48%" stop-color="${colors[1]}"/>
+                <stop offset="100%" stop-color="${colors[2]}"/>
+              </linearGradient>
+            </defs>
+            <rect width="1200" height="760" fill="url(#bg)"/>
+            <circle cx="${accentX}%" cy="${accentY}%" r="220" fill="#ffffff" opacity="${circleOpacity.toFixed(2)}"/>
+            <circle cx="${ringX}%" cy="${ringY}%" r="170" fill="none" stroke="#ffffff" stroke-width="10" opacity="${ringOpacity.toFixed(2)}"/>
+            <g transform="rotate(${rotation} 600 380)">
+              <rect x="420" y="-40" width="110" height="900" rx="55" fill="#ffffff" opacity="${barOpacity.toFixed(2)}"/>
+            </g>
+            <text x="64" y="364" fill="#ffffff" opacity="0.18" font-size="164" font-family="Arial, sans-serif" font-weight="700">${motif}</text>
+            <text x="64" y="124" fill="rgba(255,255,255,0.96)" font-size="36" font-family="Arial, sans-serif" letter-spacing="8">${category}</text>
+            <text x="64" y="604" fill="rgba(255,255,255,0.96)" font-size="78" font-weight="700" font-family="Arial, sans-serif">${subject}</text>
+            <text x="64" y="666" fill="rgba(255,255,255,0.86)" font-size="28" font-family="Arial, sans-serif" letter-spacing="4">POLYMARKET LIVE</text>
+          </svg>
+        `;
+        return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+      }
+
+      function visualForStory(story, usedImageKeys) {
+        const text = textForStory(story);
+        if (story.image) {
+          const key = String(story.image).trim();
+          if (key && !usedImageKeys.has(key)) {
+            usedImageKeys.add(key);
+            return {
+              image: story.image,
+              label: null,
+              sublabel: null,
+            };
+          }
+        }
+
+        if (story.icon) {
+          const key = String(story.icon).trim();
+          if (key && !usedImageKeys.has(key)) {
+            usedImageKeys.add(key);
+            return {
+              image: story.icon,
+              label: null,
+              sublabel: null,
+            };
+          }
+        }
+
+        const presets = [
+          { match: ["nba", "lakers", "celtics", "grizzlies", "mavericks", "bucks", "jamal murray"], label: "NBA", sublabel: "Basketball Market", colors: ["#ff8a1f", "#b44d0d", "#2a1206"] },
+          { match: ["nfl", "super bowl", "touchdown"], label: "NFL", sublabel: "Football Market", colors: ["#1a9156", "#0f5032", "#071e14"] },
+          { match: ["mlb", "world series", "home run"], label: "MLB", sublabel: "Baseball Market", colors: ["#2d6cdf", "#19316d", "#0c1630"] },
+          { match: ["nhl", "stanley cup", "hockey"], label: "NHL", sublabel: "Hockey Market", colors: ["#d8eefc", "#7db2d9", "#203b57"] },
+          { match: ["soccer", "fc", "mls", "premier league", "la liga", "bundesliga", "serie a", "ligue 1", "champions league"], label: "Football", sublabel: "Global Match Market", colors: ["#1d724e", "#11402d", "#081e15"] },
+          { match: ["bitcoin", "btc", "ethereum", "eth", "crypto", "token", "coinbase", "solana"], label: "Crypto", sublabel: "Digital Asset Market", colors: ["#f7931a", "#8c4e09", "#241305"] },
+          { match: ["ipo", "stocks", "s&p", "nasdaq", "dow", "earnings", "inflation", "recession"], label: "Economics", sublabel: "Finance Market", colors: ["#2f78ff", "#163e9f", "#0a1838"] },
+          { match: ["election", "president", "senate", "house", "governor", "minister", "vote", "congress", "fed", "federal reserve"], label: "Politics", sublabel: "Politics Market", colors: ["#233e7c", "#101f45", "#090d1a"] },
+          { match: ["ukraine", "russia", "nato", "china", "taiwan", "gaza", "israel", "iran", "war"], label: "World", sublabel: "World Market", colors: ["#a93f2e", "#5e1e16", "#210907"] },
+          { match: ["movie", "oscar", "emmy", "grammy", "album", "tv", "celebrity"], label: "Culture", sublabel: "Entertainment Market", colors: ["#7c3aed", "#4c1d95", "#1d1136"] },
+        ];
+
+        for (const preset of presets) {
+          if (preset.match.some((term) => text.includes(term))) {
+            return {
+              image: null,
+              label: preset.label,
+              sublabel: preset.sublabel,
+              colors: preset.colors,
+              generatedImage: buildGeneratedArtwork(story, preset),
+            };
+          }
+        }
+
+        const topicMap = {
+          sports: { label: "Sports", sublabel: "Live Market", colors: ["#177245", "#0f4530", "#081d15"] },
+          politics: { label: "Politics", sublabel: "Live Market", colors: ["#233e7c", "#101f45", "#090d1a"] },
+          crypto: { label: "Crypto", sublabel: "Live Market", colors: ["#f7931a", "#8c4e09", "#241305"] },
+          finance: { label: "Economics", sublabel: "Live Market", colors: ["#2f78ff", "#163e9f", "#0a1838"] },
+          tech: { label: "Tech", sublabel: "Live Market", colors: ["#3746a8", "#18215d", "#0a102f"] },
+          world: { label: "World", sublabel: "Live Market", colors: ["#a93f2e", "#5e1e16", "#210907"] },
+          culture: { label: "Culture", sublabel: "Live Market", colors: ["#7c3aed", "#4c1d95", "#1d1136"] },
+          other: { label: "Markets", sublabel: "Live Market", colors: ["#5f6470", "#2d3138", "#15181d"] },
+        };
+
+        const fallback = topicMap[story.topic || "other"] || topicMap.other;
+        return {
+          image: null,
+          label: fallback.label,
+          sublabel: fallback.sublabel,
+          colors: fallback.colors,
+          generatedImage: buildGeneratedArtwork(story, fallback),
+        };
+      }
+
+      function visualMarkup(story, usedImageKeys) {
+        const visual = visualForStory(story, usedImageKeys);
+        const overlay = `
+          <div class="story-overlay">
+            <div class="story-overlay-top">
+              <span>${displayCategory(story).toUpperCase()}</span>
+              <span class="overlay-badge ${Number(story.change_points || 0) >= 0 ? "change up" : "change down"}">${formatChange(story)}</span>
+            </div>
+            ${visual.image ? "" : `
+              <div class="story-fallback-mark">
+                <span class="story-fallback-label">${escapeHtml(visual.label || "Markets")}</span>
+                <span class="story-fallback-sublabel">${escapeHtml(visual.sublabel || "Live Market")}</span>
+              </div>
+            `}
+            <div class="story-overlay-bottom">
+              <span>${story.event || "Independent market"}</span>
+              <span>${formatPercent(story.current_probability)}</span>
+            </div>
+          </div>
+        `;
+
+        if (visual.image || visual.generatedImage) {
+          const imageUrl = visual.image || visual.generatedImage;
+          return `<div class="story-visual has-image" style="background-image: url('${escapeHtml(imageUrl)}');">${overlay}</div>`;
+        }
+
+        const colors = visual.colors || ["#89b7df", "#214d81", "#dfe9f5"];
+        const background = `linear-gradient(140deg, ${colors[0]}, ${colors[1]} 50%, ${colors[2]})`;
+        return `<div class="story-visual" style="background: ${background};">${overlay}</div>`;
+      }
+
+      function escapeHtml(text) {
+        return String(text)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function applyInlineMarkdown(text) {
+        return text.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+      }
+
+      function renderMarkdown(text) {
+        const lines = String(text || "").split("\n");
+        const blocks = [];
+        let listItems = [];
+
+        function flushList() {
+          if (!listItems.length) return;
+          blocks.push(`<ul>${listItems.map((item) => `<li>${applyInlineMarkdown(escapeHtml(item))}</li>`).join("")}</ul>`);
+          listItems = [];
+        }
+
+        for (const rawLine of lines) {
+          const line = rawLine.trim();
+          if (!line) {
+            flushList();
+            continue;
+          }
+
+          if (line.startsWith("- ")) {
+            listItems.push(line.slice(2));
+            continue;
+          }
+
+          flushList();
+          if (line.startsWith("### ")) {
+            blocks.push(`<h3>${applyInlineMarkdown(escapeHtml(line.slice(4)))}</h3>`);
+          } else if (line.startsWith("## ")) {
+            blocks.push(`<h2>${applyInlineMarkdown(escapeHtml(line.slice(3)))}</h2>`);
+          } else if (line.startsWith("# ")) {
+            blocks.push(`<h1>${applyInlineMarkdown(escapeHtml(line.slice(2)))}</h1>`);
+          } else {
+            blocks.push(`<p>${applyInlineMarkdown(escapeHtml(line))}</p>`);
+          }
+        }
+
+        flushList();
+        return blocks.join("");
+      }
+
+      function appendMessage(role, text) {
+        if (agentMessagesList.textContent === "Ask Apollo about the selected market, trade setup, or risks.") {
+          agentMessagesList.innerHTML = "";
+        }
+        const node = document.createElement("div");
+        node.className = `message ${role}`;
+        node.innerHTML = role === "agent" ? renderMarkdown(text) : escapeHtml(text).replace(/\n/g, "<br>");
+        agentMessagesList.appendChild(node);
+      }
+
+      function setActiveTab(tab) {
+        const showNews = tab === "news";
+        newsTab.setAttribute("aria-selected", showNews ? "true" : "false");
+        agentTab.setAttribute("aria-selected", showNews ? "false" : "true");
+        storyBody.classList.toggle("active", showNews);
+        agentBody.classList.toggle("active", !showNews);
+      }
+
+      function displayCategory(story) {
+        const topicMap = {
+          politics: "Politics",
+          world: "World",
+          sports: "Sports",
+          crypto: "Crypto",
+          finance: "Economics",
+          tech: "Tech",
+          culture: "Culture",
+          other: "Markets",
+        };
+        return topicMap[story.topic || "other"] || "Markets";
+      }
+
+      function storyTimestamp(story) {
+        const raw = story.updatedAt || story.createdAt || story.publishedAt || story.id;
+        const time = Date.parse(raw);
+        if (!Number.isNaN(time)) {
+          return time;
+        }
+        return Number(story.id || 0);
+      }
+
+      function renderDetail(story) {
+        selectedStory = story;
+        detailHeadline.textContent = story.headline;
+        detailTopic.textContent = `${displayCategory(story)} · ${story.event || "Independent market"}`;
+        agentContextText.textContent = `${displayCategory(story)} market | ${story.question || "No market question"} | Current probability: ${formatPercent(story.current_probability)} | Move: ${formatChange(story)}.`;
+        tradeTokenId.value = story.token_id || "";
+        tradePrice.value = story.current_probability ? (Number(story.current_probability) / 100).toFixed(3) : "";
+
+        const url = storyUrl(story);
+        storyBody.innerHTML = `
+          <div class="article-copy">${renderMarkdown(story.body)}</div>
+          <div class="stats">
+            <div class="stat-card">
+              <span class="label">Current Probability</span>
+              <span class="value">${formatPercent(story.current_probability)}</span>
+            </div>
+            <div class="stat-card">
+              <span class="label">Prior Probability</span>
+              <span class="value">${formatPercent(story.start_probability)}</span>
+            </div>
+            <div class="stat-card">
+              <span class="label">24h Move</span>
+              <span class="value ${Number(story.change_points || 0) >= 0 ? "up" : "down"}">${formatChange(story)}</span>
+            </div>
+            <div class="stat-card">
+              <span class="label">Event Volume</span>
+              <span class="value">${formatVolume(story.eventVolume)}</span>
+            </div>
+          </div>
+          <div class="detail-question">
+            <p>${story.question || "No market question available."}</p>
+          </div>
+          ${url ? `<a class="external-link" href="${url}" target="_blank" rel="noreferrer">Open on Polymarket</a>` : ""}
+        `;
+      }
+
+      function renderFeed(stories) {
+        if (!stories.length) {
+          feedList.innerHTML = '<div class="empty">No stories were found in the current dataset.</div>';
+          return;
+        }
+
+        feedList.innerHTML = "";
+        const usedImageKeys = new Set();
+        const preferredStory =
+          stories.find((story) => selectedStory && story.id === selectedStory.id) ||
+          stories.find((story) => selectedStory && story.question === selectedStory.question) ||
+          stories[0];
+
+        stories.forEach((story, index) => {
+          const button = document.createElement("button");
+          button.className = "story-tile";
+          button.type = "button";
+          const isPreferred = preferredStory && (
+            story.id === preferredStory.id ||
+            story.question === preferredStory.question
+          );
+          button.setAttribute("aria-pressed", isPreferred ? "true" : "false");
+          button.innerHTML = `
+            ${visualMarkup(story, usedImageKeys)}
+            <div class="story-text">
+              <h3>${story.headline}</h3>
+              <div class="story-tags">
+                <span>${story.event || "Independent"}</span>
+                <span>${displayCategory(story)}</span>
+                <span>${formatPercent(story.current_probability)}</span>
+              </div>
+            </div>
+          `;
+
+          button.addEventListener("click", () => {
+            document.querySelectorAll(".story-tile").forEach((tile) => tile.setAttribute("aria-pressed", "false"));
+            button.setAttribute("aria-pressed", "true");
+            renderDetail(story);
+          });
+
+          feedList.appendChild(button);
+        });
+
+        renderDetail(preferredStory);
+      }
+
+      function filterStoriesByCategory(category) {
+        let stories = category === "All"
+          ? allStories
+          : allStories.filter((story) => {
+            const topic = String(story.topic || "").toLowerCase();
+            const normalizedCategory = category.toLowerCase();
+            if (normalizedCategory === "economics") {
+              return topic === "finance";
+            }
+            return topic === normalizedCategory;
+          });
+
+        if (searchQuery) {
+          const query = searchQuery.toLowerCase();
+          stories = stories.filter((story) =>
+            [
+              story.headline || "",
+              story.event || "",
+              story.question || "",
+              displayCategory(story),
+              story.body || "",
+            ].some((field) => String(field).toLowerCase().includes(query))
+          );
+        }
+
+        const sorted = [...stories];
+        sorted.sort((left, right) => {
+          const delta = storyTimestamp(right) - storyTimestamp(left);
+          return sortSelect.value === "old_to_new" ? -delta : delta;
+        });
+        return sorted;
+      }
+
+      function setActiveCategory(category) {
+        activeCategory = category;
+        topbarButtons.forEach((button) => {
+          button.classList.toggle("active", button.dataset.category === category);
+        });
+        renderFeed(filterStoriesByCategory(category));
+        requestAnimationFrame(() => {
+          const firstTile = feedList.querySelector(".story-tile");
+          if (firstTile) {
+            firstTile.scrollIntoView({ behavior: "smooth", block: "start" });
+          } else {
+            feedList.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        });
+      }
+
+      newsTab.addEventListener("click", () => setActiveTab("news"));
+      agentTab.addEventListener("click", () => setActiveTab("agent"));
+      topbarButtons.forEach((button) => {
+        button.addEventListener("click", (event) => {
+          const category = button.dataset.category || "All";
+          if (category === "All") {
+            event.preventDefault();
+            if (window.location.hash === "#all" || window.location.hash === "") {
+              setActiveCategory("All");
+            } else {
+              window.location.hash = "all";
+            }
+          } else {
+            event.preventDefault();
+            const nextHash = `#${category.toLowerCase()}`;
+            if (window.location.hash === nextHash) {
+              setActiveCategory(category);
+            } else {
+              window.location.hash = category.toLowerCase();
+              setActiveCategory(category);
+            }
+          }
+        });
+      });
+
+      searchButton.addEventListener("click", () => {
+        searchQuery = searchInput.value.trim();
+        setActiveCategory(activeCategory);
+      });
+
+      searchInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          searchQuery = searchInput.value.trim();
+          setActiveCategory(activeCategory);
+        }
+      });
+
+      sortSelect.addEventListener("change", () => {
+        setActiveCategory(activeCategory);
+      });
+
+      function categoryFromLocation() {
+        const hash = window.location.hash.replace(/^#/, "").toLowerCase();
+        const hashMap = {
+          all: "All",
+          politics: "Politics",
+          world: "World",
+          sports: "Sports",
+          crypto: "Crypto",
+          economics: "Economics",
+          tech: "Tech",
+          culture: "Culture",
+        };
+        return hashMap[hash] || "All";
+      }
+
+      window.addEventListener("hashchange", () => {
+        setActiveCategory(categoryFromLocation());
+      });
+
+      function refreshTradeStatus() {
+        tradeStatus.textContent = "Checking Polymarket wallet status...";
+        fetch("/api/polymarket-status")
+          .then((response) => response.json())
+          .then((payload) => {
+            if (!payload.configured) {
+              tradeStatus.textContent = payload.error || "Polymarket trading is not configured.";
+              return;
+            }
+            const balance = payload.balance_allowance?.balance;
+            const allowance = payload.balance_allowance?.allowances;
+            const balanceText = balance ? `Balance: ${JSON.stringify(balance)}` : "Balance unavailable";
+            const allowanceText = allowance ? `Allowance: ${JSON.stringify(allowance)}` : "Allowance unavailable";
+            tradeStatus.textContent = `Wallet ready: ${payload.wallet_address} | ${balanceText} | ${allowanceText}`;
+          })
+          .catch(() => {
+            tradeStatus.textContent = "Could not load Polymarket wallet status.";
+          });
+      }
+
+      tradeRefreshStatus.addEventListener("click", refreshTradeStatus);
+
+      tradeSubmit.addEventListener("click", () => {
+        if (!selectedStory) {
+          tradeStatus.textContent = "Select a story before placing a trade.";
+          return;
+        }
+
+        const tokenId = tradeTokenId.value.trim();
+        const price = tradePrice.value.trim();
+        const size = tradeSize.value.trim();
+        const side = tradeSide.value;
+
+        if (!tokenId || !price || !size) {
+          tradeStatus.textContent = "Trade ticket needs a token ID, price, and size.";
+          return;
+        }
+
+        tradeStatus.textContent = `Submitting ${side} order for ${selectedStory.question || selectedStory.headline} at ${price} for size ${size}...`;
+
+        fetch("/api/place-order", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            token_id: tokenId,
+            side,
+            price,
+            size,
+          }),
+        })
+          .then((response) => response.json().then((payload) => ({ ok: response.ok, payload })))
+          .then(({ ok, payload }) => {
+            tradeStatus.textContent = ok
+              ? `Order placed from ${payload.wallet_address}.`
+              : payload.error || "Order failed.";
+            refreshTradeStatus();
+          })
+          .catch(() => {
+            tradeStatus.textContent = "Order request failed before the backend could respond.";
+          });
+      });
+
+      agentSend.addEventListener("click", () => {
+        const message = agentInput.value.trim();
+        if (!message) {
+          return;
+        }
+        if (!selectedStory) {
+          appendMessage("agent", "Select a story first so Apollo has market context to work from.");
+          return;
+        }
+
+        appendMessage("user", message);
+        appendMessage("agent", "Thinking...");
+        agentInput.value = "";
+        setActiveTab("agent");
+
+        fetch("/api/trade-desk", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            message,
+            story: selectedStory,
+          }),
+        })
+          .then((response) => response.json().then((payload) => ({ ok: response.ok, payload })))
+          .then(({ ok, payload }) => {
+            const lastAgentMessage = agentMessagesList.lastElementChild;
+            const reply = ok ? payload.reply : payload.error || "The assistant request failed.";
+            if (lastAgentMessage && lastAgentMessage.classList.contains("agent")) {
+              lastAgentMessage.innerHTML = renderMarkdown(reply);
+            } else {
+              appendMessage("agent", reply);
+            }
+          })
+          .catch(() => {
+            const lastAgentMessage = agentMessagesList.lastElementChild;
+            const reply = "The assistant could not reach the backend. Make sure app_server.py is running.";
+            if (lastAgentMessage && lastAgentMessage.classList.contains("agent")) {
+              lastAgentMessage.textContent = reply;
+            } else {
+              appendMessage("agent", reply);
+            }
+          });
+      });
+
+      function loadLiveFeed({ silent = false } = {}) {
+        return fetch("/api/live-feed")
+          .then((response) => {
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}`);
+            }
+            return response.json();
+          })
+          .then((payload) => {
+            allStories = payload.stories || [];
+            setActiveCategory(categoryFromLocation());
+          })
+          .catch(() => {
+            if (!silent) {
+              feedList.innerHTML = '<div class="empty">Could not load the live Polymarket feed. Make sure <code>python3 app_server.py</code> is running.</div>';
+            }
+          });
+      }
+
+      loadLiveFeed();
+      setInterval(() => {
+        loadLiveFeed({ silent: true });
+      }, 60000);
+
+      refreshTradeStatus();
+    </script>
+  </body>
+</html>
